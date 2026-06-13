@@ -9,14 +9,14 @@ const SUIT_GLYPH: Record<Suit, string> = {
 
 export function rankLabel(rank: number): string {
   switch (rank) {
-    case 14:
-      return "A";
     case 13:
       return "K";
     case 12:
       return "Q";
     case 11:
       return "J";
+    case 1:
+      return "A";
     default:
       return String(rank);
   }

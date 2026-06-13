@@ -28,8 +28,7 @@ use crate::state::AppState;
 async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
 
@@ -53,13 +52,13 @@ struct JoinBody {
     name: String,
 }
 
-async fn join(
-    State(app): State<AppState>,
-    Json(body): Json<JoinBody>,
-) -> impl IntoResponse {
+async fn join(State(app): State<AppState>, Json(body): Json<JoinBody>) -> impl IntoResponse {
     let name = body.name.trim().to_string();
     if name.is_empty() {
-        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Name required" })))
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Name required" })),
+        )
             .into_response();
     }
     let result = {
@@ -80,13 +79,13 @@ struct TokenQuery {
     token: String,
 }
 
-async fn get_state(
-    State(app): State<AppState>,
-    Query(q): Query<TokenQuery>,
-) -> impl IntoResponse {
+async fn get_state(State(app): State<AppState>, Query(q): Query<TokenQuery>) -> impl IntoResponse {
     let game = app.game.lock().unwrap();
     if game.player_by_id(&q.token).is_none() {
-        return (StatusCode::NOT_FOUND, Json(json!({ "error": "Unknown token" })))
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Unknown token" })),
+        )
             .into_response();
     }
     let view = StateView::for_viewer(&game, &q.token);

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { rankLabel } from "./CardView";
 
+const MAX_RANK = 13;
+
 export function GuessForm({
   numPositions,
   isFinalRound,
@@ -11,7 +13,7 @@ export function GuessForm({
   onGuess: (position: number, rank?: number) => void;
 }) {
   const [position, setPosition] = useState<number>(1);
-  const [rank, setRank] = useState<number>(14);
+  const [rank, setRank] = useState<number>(MAX_RANK);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,6 +28,7 @@ export function GuessForm({
           value={position}
           onChange={(e) => setPosition(Number(e.target.value))}
         >
+          {/* Create range 1..=numPositions */}
           {Array.from({ length: numPositions }, (_, i) => i + 1).map((p) => (
             <option key={p} value={p}>
               {p}
@@ -38,7 +41,8 @@ export function GuessForm({
         <label>
           My card
           <select value={rank} onChange={(e) => setRank(Number(e.target.value))}>
-            {Array.from({ length: 13 }, (_, i) => 14 - i).map((r) => (
+            {/* Create range MAX_RANK..=1 */}
+            {Array.from({ length: 13 }, (_, i) => MAX_RANK - i).map((r) => (
               <option key={r} value={r}>
                 {rankLabel(r)}
               </option>

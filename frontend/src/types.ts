@@ -3,7 +3,7 @@
 export type Suit = "clubs" | "diamonds" | "hearts" | "spades";
 
 export interface Card {
-  rank: number; // 2..14 (11=J,12=Q,13=K,14=A)
+  rank: number; // 1..13 (1=A,11=J,12=Q,13=K)
   suit: Suit;
 }
 
@@ -64,5 +64,5 @@ export interface StateView {
 }
 
 export type ServerMessage =
-  | { type: "State"; [k: string]: unknown } // State fields are flattened into the object
+  | { type: "State";[k: string]: unknown } // State fields are flattened into the object
   | { type: "Error"; message: string };

@@ -15,6 +15,8 @@ use std::collections::BTreeSet;
 
 pub const MIN_PLAYERS: usize = 4;
 pub const MAX_PLAYERS: usize = 8;
+pub const MAX_RANK: u8 = 13;
+pub const MIN_RANK: u8 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -31,7 +33,7 @@ impl Suit {
     }
 }
 
-/// A playing card. `rank` is 2..=14 where 11=J, 12=Q, 13=K, 14=A. Suit is cosmetic
+/// A playing card. `rank` is 1..=13 where 1=A, 11=J, 12=Q, 13=K. Suit is cosmetic
 /// (only present so 4-of-a-kind etc. are possible); ranking ignores suit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Card {
@@ -237,17 +239,26 @@ impl Game {
         }
 
         if position < 1 || position > self.num_positions {
-            return Err(format!("Position must be between 1 and {}", self.num_positions));
+            return Err(format!(
+                "Position must be between 1 and {}",
+                self.num_positions
+            ));
         }
 
         if self.phase == Phase::Round3 {
             match rank {
-                Some(r) if (2..=14).contains(&r) => {}
-                Some(_) => return Err("Rank must be between 2 and 14".into()),
+                Some(r) if (1..=MAX_RANK).contains(&r) => {}
+                Some(_) => {
+                    return Err(format!("Rank must be between {MIN_RANK} and {MAX_RANK}").into())
+                }
                 None => return Err("Round 3 requires a rank guess".into()),
             }
         }
-        let stored_rank = if self.phase == Phase::Round3 { rank } else { None };
+        let stored_rank = if self.phase == Phase::Round3 {
+            rank
+        } else {
+            None
+        };
 
         let player = self
             .players
@@ -335,7 +346,7 @@ impl Default for Game {
 /// Shuffle a full 52-card deck and deal `n` cards.
 pub fn deal(n: usize) -> Vec<Card> {
     let mut deck: Vec<Card> = Vec::with_capacity(52);
-    for rank in 2..=14u8 {
+    for rank in MIN_RANK..=MAX_RANK {
         for suit in Suit::all() {
             deck.push(Card { rank, suit });
         }
@@ -347,7 +358,7 @@ pub fn deal(n: usize) -> Vec<Card> {
 
 /// Count groups of exactly 4, exactly 3, and exactly 2 of a kind among `cards`.
 pub fn groupings(cards: &[Card]) -> Groupings {
-    let mut counts = [0usize; 15]; // index by rank 2..=14
+    let mut counts = [0usize; MAX_RANK as usize + 1]; // index by rank 1..=13
     for c in cards {
         counts[c.rank as usize] += 1;
     }
@@ -428,9 +439,9 @@ mod tests {
 
     #[test]
     fn actual_position_with_ties() {
-        // ranks: 14, 14, 10, 2 -> distinct desc: 14,10,2
-        let all = vec![14u8, 14, 10, 2];
-        assert_eq!(actual_position(14, &all), 1); // both 14s share position 1
+        // ranks: 13, 13, 10, 2 -> distinct desc: 13,10,2
+        let all = vec![13u8, 13, 10, 2];
+        assert_eq!(actual_position(13, &all), 1); // both 13s share position 1
         assert_eq!(actual_position(10, &all), 2);
         assert_eq!(actual_position(2, &all), 3);
     }
@@ -458,11 +469,11 @@ mod tests {
         assert_eq!(game.phase, Phase::Round1);
 
         // Force deterministic cards for predictable results.
-        game.players[0].card = card(14);
+        game.players[0].card = card(13);
         game.players[1].card = card(10);
         game.players[2].card = card(10);
         game.players[3].card = card(2);
-        game.num_positions = 3; // distinct ranks: 14, 10, 2
+        game.num_positions = 3; // distinct ranks: 13, 10, 2
 
         // Rounds 1 and 2: position only, in seat order starting from current_seat.
         for round in 1..=2 {
@@ -476,7 +487,11 @@ mod tests {
                     .clone();
                 game.submit_guess(&current, 1, None).unwrap();
             }
-            let expected = if round == 1 { Phase::Round2 } else { Phase::Round3 };
+            let expected = if round == 1 {
+                Phase::Round2
+            } else {
+                Phase::Round3
+            };
             assert_eq!(game.phase, expected);
         }
 
@@ -513,7 +528,9 @@ mod tests {
     #[test]
     fn rejects_out_of_turn_and_bad_position() {
         let mut game = Game::new();
-        let ids: Vec<String> = (0..4).map(|i| game.join(format!("p{i}")).unwrap()).collect();
+        let ids: Vec<String> = (0..4)
+            .map(|i| game.join(format!("p{i}")).unwrap())
+            .collect();
         game.start(&ids[0]).unwrap();
         game.num_positions = 3;
 
