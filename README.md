@@ -44,6 +44,32 @@ Open <http://localhost:5173> in 4+ browser tabs/windows (each tab is a player; i
 is stored in `localStorage`, so use separate windows or profiles). Join with distinct
 names, then the **host** (first to join) clicks **Start**.
 
+## Production / single-origin mode
+
+For deployment the backend also serves the built frontend, so everything runs on one
+port (no Vite proxy, no CORS):
+
+```sh
+cd frontend && npm run build && cd ..          # → frontend/dist
+cd backend && cargo build --release && cd ..
+STATIC_DIR=frontend/dist PORT=8080 ./backend/target/release/numbers-backend
+```
+
+`STATIC_DIR` (default `frontend/dist`) and `PORT` (default `8080`) are configurable via
+env vars. To self-host with HTTPS on your own domain via a Cloudflare Tunnel, see
+[DEPLOY.md](DEPLOY.md).
+
+### Docker
+
+```sh
+docker compose up --build      # http://localhost:8080
+```
+
+This builds a single image (multi-stage: compile the SPA, compile the backend) and runs
+one container — the backend serves both the static SPA and the API/WebSocket on port
+8080. Point a Cloudflare Tunnel at `localhost:8080` to get HTTPS + a domain — see
+[DEPLOY.md](DEPLOY.md).
+
 ## Tests / checks
 
 ```sh

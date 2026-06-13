@@ -20,6 +20,7 @@ use futures::{SinkExt, StreamExt};
 use serde::Deserialize;
 use serde_json::json;
 use tower_http::cors::CorsLayer;
+use tower_http::services::{ServeDir, ServeFile};
 
 use crate::messages::{ClientMessage, ServerMessage, StateView};
 use crate::state::AppState;
@@ -34,15 +35,27 @@ async fn main() {
 
     let app_state = AppState::new();
 
+    // Serve the built frontend (SPA) from STATIC_DIR. Any unknown path falls back to
+    // index.html so client-side state still loads. In dev you can ignore this and use
+    // the Vite dev server instead; in production point a Cloudflare Tunnel here.
+    let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "frontend/dist".into());
+    let index_html = format!("{static_dir}/index.html");
+    let serve_dir = ServeDir::new(&static_dir).fallback(ServeFile::new(index_html));
+
     let app = Router::new()
         .route("/api/join", post(join))
         .route("/api/state", get(get_state))
         .route("/ws", get(ws_handler))
+        .fallback_service(serve_dir)
         .layer(CorsLayer::permissive())
         .with_state(app_state);
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
-    tracing::info!("listening on http://{addr}");
+    let port: u16 = std::env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8080);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+    tracing::info!("listening on http://{addr} (serving static from {static_dir})");
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
