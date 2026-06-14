@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useGame } from "./useGame";
 import { JoinScreen } from "./components/JoinScreen";
 import { Lobby } from "./components/Lobby";
@@ -6,11 +7,35 @@ import { PlayerPanel } from "./components/PlayerPanel";
 import { Results } from "./components/Results";
 
 export default function App() {
-  const { token, state, error, connected, join, start, reset, guess, leave } =
-    useGame();
+  const {
+    room,
+    token,
+    state,
+    error,
+    connected,
+    createAndJoin,
+    joinRoom,
+    start,
+    reset,
+    guess,
+    leave,
+  } = useGame();
+
+  // A shared invite link looks like /r/ABCD — prefill the join form from it.
+  const initialCode = useMemo(() => {
+    const m = location.pathname.match(/^\/r\/([A-Za-z0-9]+)/);
+    return m ? m[1].toUpperCase() : "";
+  }, []);
 
   if (!token) {
-    return <JoinScreen onJoin={join} error={error} />;
+    return (
+      <JoinScreen
+        onCreate={createAndJoin}
+        onJoin={joinRoom}
+        error={error}
+        initialCode={initialCode}
+      />
+    );
   }
 
   if (!state) {
@@ -27,7 +52,7 @@ export default function App() {
   if (state.phase === "lobby") {
     return (
       <>
-        <Lobby state={state} onStart={start} />
+        <Lobby state={state} roomCode={room} onStart={start} onLeave={leave} />
         {error && <p className="error center">{error}</p>}
       </>
     );

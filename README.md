@@ -41,8 +41,10 @@ npm run dev
 ```
 
 Open <http://localhost:5173> in 4+ browser tabs/windows (each tab is a player; identity
-is stored in `localStorage`, so use separate windows or profiles). Join with distinct
-names, then the **host** (first to join) clicks **Start**.
+is stored in `localStorage`, so use separate windows or profiles). In the first tab enter
+a name and click **Create new room** — share the room code (or the `/r/CODE` invite link)
+with the other tabs, which enter a name + the code and click **Join room**. Once 4+ players
+are in, the **host** (the room's creator) clicks **Start**.
 
 ## Production / single-origin mode
 
@@ -77,10 +79,17 @@ cd backend && cargo test && cargo clippy
 cd frontend && npm run typecheck
 ```
 
-## MVP limitations
+## Rooms
 
-- A single shared game (no multiple rooms). The host can click **New game** from the
-  results screen to return everyone to the lobby and re-deal.
-- State is in-memory; restarting the backend clears the game.
+- Each game is an independent **room** identified by a short 4-character code. Create one
+  with **Create new room**, or join an existing one by code / its `/r/CODE` invite link.
+- The host can click **New game** from the results screen to return that room to the
+  lobby and re-deal, keeping the roster.
+- Rooms live in memory and are reaped after 30 minutes with no connected players.
+
+## Limitations
+
+- State is in-memory; restarting the backend clears all rooms.
+- No host migration: if the room's creator leaves, no one else can start/reset that room.
 - If a player disconnects on their turn, play waits for them (no auto-skip); they're
   shown as offline and can reconnect.

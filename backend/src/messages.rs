@@ -38,6 +38,7 @@ pub struct PlayerView {
     pub id: String,
     pub name: String,
     pub seat: usize,
+    pub is_host: bool,
     pub connected: bool,
     /// The player's card, masked to `null` when the viewer isn't allowed to see it.
     pub card: Option<Card>,
@@ -98,6 +99,7 @@ impl StateView {
                     id: p.id.clone(),
                     name: p.name.clone(),
                     seat: p.seat,
+                    is_host: game.is_host(&p.id),
                     connected: p.connected,
                     card,
                     guesses: p

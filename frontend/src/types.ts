@@ -19,6 +19,7 @@ export interface PlayerView {
   id: string;
   name: string;
   seat: number;
+  isHost: boolean;
   connected: boolean;
   card: Card | null;
   guesses: GuessView[];
