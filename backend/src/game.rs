@@ -10,6 +10,7 @@
 //! - At reveal, each player's final guess is checked for position and rank separately.
 
 use rand::seq::SliceRandom;
+use rand::RngExt;
 use serde::Serialize;
 use std::collections::BTreeSet;
 
@@ -58,7 +59,7 @@ impl Phase {
             Phase::Round1 => Some(1),
             Phase::Round2 => Some(2),
             Phase::Round3 => Some(3),
-            _ => None,
+            Phase::Lobby | Phase::Reveal => None,
         }
     }
 
@@ -114,6 +115,7 @@ pub struct PlayerResult {
 pub struct Game {
     pub phase: Phase,
     pub players: Vec<Player>,
+    // Only None when Game is being initialized
     pub host_id: Option<String>,
     pub num_positions: u8,
     pub groupings: Groupings,
@@ -210,7 +212,7 @@ impl Game {
         }
         self.groupings = groupings(&cards);
         self.num_positions = num_positions(&cards) as u8;
-        self.current_seat = rand::random::<usize>() % n;
+        self.current_seat = rand::rng().random_range(0..n);
         self.phase = Phase::Round1;
         self.results = None;
         Ok(())
@@ -351,7 +353,7 @@ pub fn deal(n: usize) -> Vec<Card> {
             deck.push(Card { rank, suit });
         }
     }
-    deck.shuffle(&mut rand::thread_rng());
+    deck.shuffle(&mut rand::rng());
     deck.truncate(n);
     deck
 }

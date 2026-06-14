@@ -196,7 +196,7 @@ async fn handle_client_message(
         Err(message) => {
             let msg = ServerMessage::Error { message };
             let _ = sender
-                .send(Message::Text(serde_json::to_string(&msg).unwrap()))
+                .send(Message::Text(serde_json::to_string(&msg).unwrap().into()))
                 .await;
         }
     }
@@ -213,6 +213,6 @@ async fn send_state(
     };
     let msg = ServerMessage::State(view);
     let _ = sender
-        .send(Message::Text(serde_json::to_string(&msg).unwrap()))
+        .send(Message::Text(serde_json::to_string(&msg).unwrap().into()))
         .await;
 }
